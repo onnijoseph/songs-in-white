@@ -156,7 +156,10 @@
       const k = snap.exists && snap.data().progress && snap.data().progress.sw;
       if (!k) throw Object.assign(new Error('The book could not be opened just now. Please try again in a few minutes.'), { code: 'permission-denied' });
       key = await crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']);
-      const code = new TextDecoder().decode(await decrypt('book.enc'));
+      // the reader's language: book.<lang>.enc holds the book with its translation; English if it is missing
+      let code; const lang = (() => { try { return localStorage.getItem('onni-lang') || 'en'; } catch (e) { return 'en'; } })();
+      try { code = new TextDecoder().decode(await decrypt(/^[a-z]{2,3}$/.test(lang) && lang !== 'en' ? 'book.' + lang + '.enc' : 'book.enc')); }
+      catch (e) { code = new TextDecoder().decode(await decrypt('book.enc')); }
       if (opened) return; opened = true;
       window.CCC_GATED = true;
       g.remove(); document.body.classList.remove('locked');
