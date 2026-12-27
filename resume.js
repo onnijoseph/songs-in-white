@@ -103,7 +103,26 @@
     const n = document.createElement('div'); n.className = 'onni-nav'; n.setAttribute('role', 'navigation'); n.setAttribute('aria-label', 'Back or close');
     n.innerHTML = '<button type="button" class="onni-back">← Back</button><a class="onni-close" href="' + SHOP + '#' + BOOK + '" title="Close the book and go back to The Living Library" aria-label="Close the book and go back to The Living Library">✕ Close</a>';
     n.querySelector('.onni-back').onclick = goBack; n.querySelector('.onni-close').onclick = () => flush();
-    document.body.appendChild(n); paintNav();
+    document.body.appendChild(n); paintNav(); langButton();
+  }
+  // 6. Language. The books can be read in Pidgin, Yorùbá, Hausa and Igbo where a translation is ready (langs.json lists them).
+  const LANGS = { en: ['English', '🇬🇧'], pcm: ['Pidgin (Naijá)', '🇳🇬'], yo: ['Yorùbá', '🇳🇬'], ha: ['Hausa', '🇳🇬'], ig: ['Igbo', '🇳🇬'] };
+  const curLang = () => { try { return localStorage.getItem('onni-lang') || 'en'; } catch (e) { return 'en'; } };
+  function langButton() {
+    fetch('langs.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
+      list = ['en', ...list.filter(x => LANGS[x])]; if (list.length < 2 || document.querySelector('.onni-lang')) return;
+      const w = document.createElement('div'); w.className = 'onni-lang'; w.setAttribute('data-notr', '');
+      const cur = list.includes(curLang()) ? curLang() : 'en';
+      w.innerHTML = '<button type="button" class="onni-lb" aria-haspopup="true" aria-expanded="false" title="Read this book in another language" aria-label="Language: ' + LANGS[cur][0] + '. Change language">🌍 <span>' + LANGS[cur][0] + '</span></button>'
+        + '<div class="onni-lm" role="menu" hidden><b>Read this book in</b>' + list.map(l => '<button type="button" role="menuitemradio" aria-checked="' + (l === cur) + '" data-l="' + l + '">' + LANGS[l][0] + (l === cur ? ' ✓' : '') + '</button>').join('')
+        + '<small>Translations were made for this library. Where a word reads oddly, the English is the original.</small></div>';
+      const b = w.querySelector('.onni-lb'), m = w.querySelector('.onni-lm');
+      const show = on => { m.hidden = !on; b.setAttribute('aria-expanded', on); };
+      b.onclick = e => { e.stopPropagation(); show(m.hidden); };
+      document.addEventListener('click', e => { if (!w.contains(e.target)) show(false); });
+      m.querySelectorAll('[data-l]').forEach(x => x.onclick = () => { if (x.dataset.l === cur) return show(false); try { localStorage.setItem('onni-lang', x.dataset.l); } catch (e) { } flush(); location.reload(); });
+      document.body.appendChild(w);
+    });
   }
   addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented || !isOpen()) return; if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
     if (document.querySelector('[aria-modal="true"]:not([hidden]), dialog[open], .navopen, .ra-open')) return; goBack(); });
@@ -111,7 +130,11 @@
   css.textContent = '.onni-nav{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:25;display:flex;gap:8px}'
     + '.onni-nav>*{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;font:800 14.5px/1 Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent}'
     + '.onni-back{background:#f3dc9a;color:#2a1a0c;border:0}.onni-back[hidden]{display:none}.onni-close{background:rgba(26,18,12,.88);color:#fff8ec;border:1px solid rgba(243,220,154,.4)}.onni-nav>*:hover{filter:brightness(1.08)}.onni-nav>*:focus-visible{outline:3px solid #c99a2e;outline-offset:2px}'
-    + '@media(max-width:380px){.onni-nav>*{padding:0 12px;font-size:13.5px}}.ra-open .onni-nav{display:none}@media print{.onni-nav,.onni-hint{display:none!important}}'
+    + '.onni-lang{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 54px);z-index:25;font:700 13.5px/1.2 Inter,system-ui,sans-serif}'
+    + '.onni-lb{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border-radius:999px;background:rgba(255,248,236,.94);color:#2a1a0c;border:1px solid rgba(201,154,46,.55);font:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}.onni-lb:focus-visible,.onni-lm button:focus-visible{outline:3px solid #c99a2e;outline-offset:2px}'
+    + '.onni-lm{position:absolute;left:0;bottom:46px;display:flex;flex-direction:column;gap:4px;min-width:210px;padding:12px;border-radius:16px;background:#fff8ec;color:#2a1a0c;border:1px solid rgba(201,154,46,.5);box-shadow:0 14px 40px rgba(0,0,0,.3)}.onni-lm[hidden]{display:none}.onni-lm b{font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.7;margin:0 4px 4px}'
+    + '.onni-lm button{min-height:42px;text-align:left;padding:0 12px;border-radius:10px;border:0;background:transparent;color:inherit;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}.onni-lm button:hover,.onni-lm button[aria-checked=true]{background:#f3dc9a}.onni-lm small{font-weight:500;font-size:11.5px;opacity:.7;margin:6px 4px 0;max-width:220px}'
+    + '@media(max-width:380px){.onni-nav>*{padding:0 12px;font-size:13.5px}}.ra-open .onni-nav,.ra-open .onni-lang{display:none}@media print{.onni-nav,.onni-lang,.onni-hint{display:none!important}}'
     + '.onni-hint{position:fixed;left:50%;top:14px;transform:translate(-50%,-16px);z-index:61;padding:10px 16px;border-radius:14px;background:rgba(26,18,12,.92);color:#fff8ec;font:600 14px Inter,system-ui,sans-serif;opacity:0;transition:.45s;pointer-events:none;max-width:92vw;text-align:center}.onni-hint.on{opacity:1;transform:translate(-50%,0)}';
   document.head.appendChild(css);
 })();
